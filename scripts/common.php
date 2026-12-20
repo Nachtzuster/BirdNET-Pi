@@ -428,12 +428,16 @@ class Wikipedia extends ImageProvider {
     if ($data == false or !isset($data['originalimage']))
       return;
 
-    $image_name = substr($data['originalimage']['source'], strrpos($data['originalimage']['source'], '/') + 1);
+    // The summary API may return a thumbnail (e.g. .../thumb/a/ab/Name.jpg/3840px-Name.jpg) and
+    // appends a tracking query string (?utm_source=...). Reduce it to the original file, so the
+    // Commons lookup below finds the file and large images get the 1280px thumbnail.
+    $image_url = strtok($data['originalimage']['source'], '?');
+    $image_url = preg_replace('#^https://[^/]+/wikipedia/commons/thumb/([0-9a-f]/[0-9a-f]{2}/[^/]+)/[^/]+$#', 'https://upload.wikimedia.org/wikipedia/commons/$1', $image_url);
+    $image_name = substr($image_url, strrpos($image_url, '/') + 1);
     $metadata = $this->get_json("https://commons.wikimedia.org/w/api.php?action=query&titles=File:$image_name&prop=imageinfo&iiprop=extmetadata|size&format=json");
     if ($metadata == false or !isset($metadata['query']['pages']))
       return;
 
-    $image_url = $data['originalimage']['source'];
     $title = $data['title'];
 
     foreach ($metadata['query']['pages'] as $page) {
